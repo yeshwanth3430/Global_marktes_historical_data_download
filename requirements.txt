@@ -1,0 +1,4 @@
+databento>=0.82
+pandas>=2.0
+pyarrow>=14.0
+python-dotenv>=1.0
