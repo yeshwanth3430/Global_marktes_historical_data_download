@@ -1,13 +1,25 @@
-# Credentials — never commit
+# Credentials — never commit. The glob matters: plain `.env` misses the copies
+# that accumulate around it (.env.bak, .env.local), and one of those holding a
+# live key is the same leak as committing .env itself.
 .env
+.env.*
+!.env.example
 
 # Market data: large, regenerable, and licensed. Keep it out of git.
 OPRA_instruments/
+1_min_options/
+1_sec_options/
+1_min_options_nasdaq/
+1_sec_options_nasdaq/
 *.parquet
 *.csv
 *.csv.gz
 *.dbn
 *.dbn.zst
+
+# Run state
+*.log
+*.pid
 
 # Python
 __pycache__/

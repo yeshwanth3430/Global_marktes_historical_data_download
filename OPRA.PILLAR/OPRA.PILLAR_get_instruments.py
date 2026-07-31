@@ -29,8 +29,14 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DATASET = "OPRA.PILLAR"
-HISTORY_START = "2013-04-01"  # first session OPRA definitions exist for
-OUTDIR = "OPRA_instruments"
+HISTORY_START = "2025-02-24"  # first session OPRA definitions exist for
+
+# Anchored to this file, not the cwd. A relative OUTDIR resolves against wherever
+# the script happens to be launched from, so the wrong cwd doesn't resume the
+# backfill — it silently starts a fresh one, re-downloading (and re-billing) six
+# years of definitions into a new folder. Override with --outdir.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+OUTDIR = os.path.normpath(os.path.join(_HERE, "..", "..", "OPRA_instruments"))
 MANIFEST = os.path.join(OUTDIR, "_manifest.csv")
 MANIFEST_COLUMNS = ["date", "status", "contracts", "bytes", "fetched_at"]
 
@@ -262,6 +268,8 @@ def show_status(done, todo):
 
 
 def main():
+    global OUTDIR, MANIFEST
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", default=HISTORY_START)
     parser.add_argument("--end", default=date.today().isoformat())
@@ -271,11 +279,19 @@ def main():
     parser.add_argument("--keep-dbn", action="store_true")
     parser.add_argument("--min-free-gb", type=float, default=5.0)
     parser.add_argument("--status", action="store_true")
+    parser.add_argument("--outdir", default=OUTDIR, help="dataset dir (default: %(default)s)")
     args = parser.parse_args()
+
+    OUTDIR = os.path.abspath(args.outdir)
+    MANIFEST = os.path.join(OUTDIR, "_manifest.csv")
 
     os.makedirs(OUTDIR, exist_ok=True)
     done = reconcile(load_manifest())
     todo = [d for d in sessions(args.start, args.end, args.every) if d not in done]
+
+    # Printed every run: the one number that tells you at a glance whether this is
+    # resuming the real dataset or about to start a new one somewhere unexpected.
+    print(f"dataset: {OUTDIR} ({len(done):,} sessions on record)")
 
     if args.status:
         show_status(done, todo)
